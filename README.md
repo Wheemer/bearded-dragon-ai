@@ -180,11 +180,17 @@ detection. Setup is in the panel's Settings and Zones sections; activity
 
 ## Install in Home Assistant
 
-1. In HA: Settings → Add-ons → Add-on Store → ⋮ → Repositories, add
-   `https://github.com/Wheemer/bearded-dragon-ai`
-2. Install the **Bearded Dragon Detector** add-on and the official
-   **Mosquitto broker** add-on (with a username/password).
-3. Start the add-on and set up your camera source. To train from your own
+1. In Home Assistant, open **Settings → Apps → Install app → ⋮ → Repositories**
+   and add `https://github.com/Wheemer/bearded-dragon-ai`. Older releases use
+   **Settings → Add-ons → Add-on Store**.
+2. Install **Mosquitto broker** and **Bearded Dragon Detector**. In Mosquitto's
+   **Configuration** tab, add a dedicated username and password under `logins`,
+   save, and start the broker. In the detector's **Configuration** tab, set
+   `mqtt_host` to `core-mosquitto`, leave `mqtt_port` at `1883`, and enter the
+   same credentials in `mqtt_username` and `mqtt_password`. Save the settings.
+   If you already run an MQTT broker, use its host, port, and credentials
+   and set `mqtt_use_tls` to match that broker.
+3. Start the detector and set up your camera source. To train from your own
    labeled photos, follow the [Windows trainer setup](docs/LOCAL_TRAINING.md).
    No previously trained detector is needed to run the trainer.
 4. In **Teach**, use **Capture primary snapshot for Teach** or
