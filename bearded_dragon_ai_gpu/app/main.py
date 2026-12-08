@@ -1315,16 +1315,27 @@ class Worker:
                 raise ValueError("Could not read a fresh secondary camera snapshot.") from exc
         return jpeg, frame
 
+    def capture_primary(self):
+        with self._cycle_lock:
+            try:
+                jpeg, _, _ = self._fetch_frame()
+                _frame_array(jpeg, 0)
+            except (HAError, OSError, ValueError) as exc:
+                raise ValueError("Could not read a fresh primary camera snapshot.") from exc
+            return self._save_teach_snapshot(jpeg, "primary")
+
     def capture_secondary(self):
         jpeg, _ = self._secondary_frame()
         return self._save_secondary_snapshot(jpeg)
 
     def _save_secondary_snapshot(self, jpeg):
+        from standalone_trainer import secondary_source_key
+        return self._save_teach_snapshot(jpeg, "secondary_" + secondary_source_key(self.secondary_camera))
+
+    def _save_teach_snapshot(self, jpeg, source):
         os.makedirs(self.snapshot_dir, exist_ok=True)
         stamp = time.strftime("%Y%m%d_%H%M%S", time.localtime())
-        from standalone_trainer import secondary_source_key
-        source = secondary_source_key(self.secondary_camera)
-        name = f"{stamp}_secondary_{source}_{secrets.token_hex(6)}.jpg"
+        name = f"{stamp}_{source}_{secrets.token_hex(6)}.jpg"
         path = os.path.join(self.snapshot_dir, name)
         with tempfile.NamedTemporaryFile(dir=self.snapshot_dir, delete=False) as handle:
             try:
@@ -2719,6 +2730,7 @@ def main() -> int:
         # no source attributes — a missing source is "no live
         # view", never a crash at startup.
         if panel is not None:
+            panel.capture_primary = getattr(worker, "capture_primary", None)
             panel.capture_secondary = getattr(worker, "capture_secondary", None)
             panel.learner_download_available = False
         live_source = getattr(worker, "rtsp_source", None)

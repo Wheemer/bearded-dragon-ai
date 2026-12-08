@@ -187,15 +187,20 @@ detection. Setup is in the panel's Settings and Zones sections; activity
 3. Start the add-on and set up your camera source. To train from your own
    labeled photos, follow the [Windows trainer setup](docs/LOCAL_TRAINING.md).
    No previously trained detector is needed to run the trainer.
-4. Copy the exported ONNX and matching label map to `/share/animal_detector/`,
-   select the model in the add-on, and look for the `<class>_present` sensor.
+4. In **Teach**, use **Capture primary snapshot for Teach** or
+   **Capture secondary snapshot for Teach**. Open the captured picture in
+   **Snapshots**, then draw a box around your pet or select **No** for an
+   empty frame. Collect both kinds of examples across at least three distinct
+   review days per camera before starting Learn.
+5. Pair the Windows trainer in Settings, then select **Learn on Windows**.
+   When the results are ready, choose **Install primary model** and
+   **Install secondary model** in Teach as applicable. The add-on validates
+   and installs each model into the corresponding camera slot.
 
 **Updates:** when a new version is published here, Home Assistant
 shows an **Update** button on the add-on's page — one click installs
 it, and your settings and the model in `/share` are kept. Or turn on
 the add-on's **Auto-update** toggle and updates install themselves.
-What changed in each version is in `bearded_dragon_ai/CHANGELOG.md`.
-
 What changed in each version is in `bearded_dragon_ai/CHANGELOG.md`.
   The GPU build (separate add-on entry for hosts with a GPU) is
   documented in `docs/GPU_DECODE.md`.
