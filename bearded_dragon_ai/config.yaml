@@ -1,0 +1,199 @@
+name: Bearded Dragon Detector
+description: >-
+  Train-your-own bearded dragon detector for Home Assistant. You label photos from
+  your own camera, train a model on them, and this add-on detects that
+  animal in the camera feed and publishes presence to Home Assistant
+  (binary sensor via MQTT discovery). Detection only — it never controls
+  heaters, lights, switches or thermostats; Home Assistant automations do
+  any switching. Detection and monitoring run locally. Learn can send
+  reviewed photos to a paired Windows trainer, which returns a separate
+  model for each camera. Kaggle training remains optional.
+version: "1.13.0"
+slug: bearded_dragon_ai
+init: false
+arch:
+  - aarch64
+  - amd64
+  - armv7
+startup: application
+boot: auto
+hassio_api: true
+homeassistant_api: true
+ingress: true
+ingress_port: 8099
+# Watchdog (audit H1, v1.12.9): Supervisor probes this URL
+# against the CONTAINER IP + container port (not a host port,
+# so no host port mapping is needed — the panel already listens
+# on 0.0.0.0:8099). Any response below 300 counts as healthy.
+# Two conditions: this URL defined AND the owner switches
+# Watchdog on, on the add-on's Info page. Requires the panel
+# on (the default): with panel_enabled=false nothing listens
+# on 8099 and the probe would fail permanently.
+watchdog: "http://[HOST]:[PORT:8099]/health"
+# VA-API hardware decode (v1.11.0, old hardware): the add-on
+# probes for /dev/dri/renderD128 and uses it for ffmpeg decode
+# when it is there, falling back to CPU decode on its own when
+# it is not. There is deliberately NO devices: mapping in this
+# manifest (v1.12.0, second review): a mandatory /dev/dri
+# mapping breaks CPU-only hosts — Docker will not start the
+# container at all if a mapped device does not exist — and
+# defeats the CPU fallback. VA-API is an explicit option for a
+# compatible host: the owner adds "devices: [/dev/dri:/dev/dri]"
+# to the add-on config himself on a host that has a GPU.
+panel_icon: mdi:eye
+panel_title: Bearded Dragon Detector
+map:
+  - type: share
+    read_only: false
+services:
+  - mqtt:want
+options:
+  pet_name: ""
+  camera_entity: ""
+  secondary_camera_entity: ""
+  secondary_model_path: ""
+  secondary_model_sha256: ""
+  scan_interval: 10
+  analysis_width: 192
+  motion_threshold: 25
+  min_blob_area: 120
+  motion_enabled: true
+  confidence_threshold: 0.45
+  basking_zone: [0.55, 0.05, 0.95, 0.45]
+  hide_zone: [0.02, 0.55, 0.3, 0.95]
+  feed_zone: [0.40, 0.60, 0.60, 0.95]
+  zones_json: ""
+  basking_settle_seconds: 120
+  moving_motion_threshold: 0.02
+  hide_timeout_minutes: 30
+  activity_enabled: false
+  activity_gap_seconds: 300
+  snapshot_on_event: true
+  panel_enabled: true
+  show_live_overlays: true
+  show_cage_object_outlines: true
+  source_mode: direct_rtsp
+  snapshot_url: ""
+  http_jpeg_scan_interval: 5
+  http_jpeg_timeout_seconds: 5
+  http_jpeg_frozen_seconds: 60
+  live_stream_url: ""
+  use_vaapi: false
+  audio_enabled: false
+  audio_threshold: 0.08
+  max_snapshots: 200
+  retention_days_observations: 14
+  retention_days_summaries: 365
+  retention_days_snapshots: 7
+  model_version: "v1"
+  model_path: ""
+  model_sha256: ""
+  labelmap_path: ""
+  internet_model_path: ""
+  internet_labelmap_path: ""
+  internet_model_sha256: ""
+  use_home_model: true
+  use_internet_model: false
+  # Learn on its own (in-app Kaggle auto-retrain, opt-in, off by
+  # default): Kaggle username + API key are Supervisor options.
+  # The key is schema type password: blank on save means KEEP,
+  # it is never sent to the panel, never logged, never in
+  # diagnostics/reports. WARNING: a Kaggle API key is
+  # account-wide with no read-only/scoped option — anyone with
+  # HA admin access to this box could in principle use it.
+  # Revoke it on Kaggle (Settings -> API) at any time.
+  learn_enabled: false
+  learn_backend: kaggle
+  learn_kaggle_username: ""
+  learn_kaggle_api_key: ""
+  learn_trigger_min_new: 100
+  learn_trigger_min_boxed: 60
+  learn_trigger_min_days: 20
+  learn_time_cap_days: 90
+  learn_auto_promote: false
+  mqtt_host: ""
+  mqtt_port: 1883
+  mqtt_use_tls: false
+  mqtt_username: ""
+  mqtt_password: ""
+  discovery_prefix: homeassistant
+  notify_service: ""
+  notify_events:
+    - camera_offline
+    - camera_recovered
+    - handling_possible
+    - crash
+  quiet_hours_start: ""
+  quiet_hours_end: ""
+  track_grace_seconds: 30
+  feeding_settle_seconds: 60
+  log_level: info
+schema:
+  pet_name: str
+  camera_entity: str
+  secondary_camera_entity: str
+  secondary_model_path: str
+  secondary_model_sha256: str
+  scan_interval: int(2,3600)
+  analysis_width: int(96,640)
+  motion_threshold: int(5,100)
+  min_blob_area: int(20,5000)
+  motion_enabled: bool
+  confidence_threshold: float(0.1,0.99)
+  basking_zone: [float]
+  hide_zone: [float]
+  feed_zone: [float]
+  zones_json: str
+  basking_settle_seconds: int(10,1800)
+  moving_motion_threshold: float(0.001,0.5)
+  hide_timeout_minutes: int(5,480)
+  activity_enabled: bool
+  activity_gap_seconds: int(30,3600)
+  snapshot_on_event: bool
+  panel_enabled: bool
+  show_live_overlays: bool
+  show_cage_object_outlines: bool
+  source_mode: list(direct_rtsp|home_assistant_camera|http_jpeg)
+  live_stream_url: password
+  snapshot_url: str
+  http_jpeg_scan_interval: int(2,3600)
+  http_jpeg_timeout_seconds: int(1,60)
+  http_jpeg_frozen_seconds: int(0,86400)
+  use_vaapi: bool
+  audio_enabled: bool
+  audio_threshold: float(0.01,0.9)
+  max_snapshots: int(0,2000)
+  retention_days_observations: int(1,365)
+  retention_days_summaries: int(30,3650)
+  retention_days_snapshots: int(1,90)
+  model_version: list(v1|v3)
+  model_path: str
+  model_sha256: str
+  labelmap_path: str
+  internet_model_path: str
+  internet_labelmap_path: str
+  internet_model_sha256: str
+  use_home_model: bool
+  use_internet_model: bool
+  learn_enabled: bool
+  learn_backend: list(kaggle|local)
+  learn_kaggle_username: str
+  learn_kaggle_api_key: password
+  learn_trigger_min_new: int(10,1000)
+  learn_trigger_min_boxed: int(0,1000)
+  learn_trigger_min_days: int(1,90)
+  learn_time_cap_days: int(7,365)
+  learn_auto_promote: bool
+  mqtt_host: str
+  mqtt_port: port
+  mqtt_use_tls: bool
+  mqtt_username: str
+  mqtt_password: password
+  discovery_prefix: str
+  notify_service: str
+  notify_events: [str]
+  quiet_hours_start: str
+  quiet_hours_end: str
+  track_grace_seconds: int(5,300)
+  feeding_settle_seconds: int(10,600)
+  log_level: list(debug|info|warning|error)

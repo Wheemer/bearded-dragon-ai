@@ -1,0 +1,36 @@
+# Runtime dependencies.
+#  - paho-mqtt   : MQTT discovery + presence state for Home Assistant
+#                  entities. Pinned at 2.1.0: 1.6.1's only wheel is
+#                  rejected by current pip (verified 2026-10-24 — binary
+#                  resolution finds no 1.6.1 distribution, sdist only),
+#                  while 2.1.0 ships a proper py3-none-any wheel.
+#                  app/mqtt_pub.py handles the 2.x client API.
+#  - Pillow      : JPEG decode/encode, annotation drawing
+#  - numpy       : frame differencing, background modelling
+#  - onnxruntime : CPU inference for the user's trained YOLO ONNX model
+#                  (the detector backend in app/detector.py). Wheels are
+#                  manylinux (glibc) for amd64/aarch64 ONLY: there is no
+#                  musllinux wheel (the Dockerfile therefore uses a Debian
+#                  base, not Alpine) and no armv7 wheel (armv7 IS a
+#                  declared arch in config.yaml / build.yaml, but it
+#                  runs the NCNN engine from requirements-armv7.txt
+#                  instead — see that file).
+#
+# torch / ultralytics are deliberately NOT here: training happens on Kaggle's
+# free GPU (see training/), the add-on only runs the exported ONNX.
+#
+#  - kaggle      : Kaggle CLI (v1.12.8, for the panel's Test login and
+#                  future Learn cycles in app/learn.py). Pinned at
+#                  2.2.5: pure-Python wheel (Python >= 3.11), so it
+#                  installs on amd64/aarch64 and on x86_64 without
+#                  AVX2 alike. It IS also in requirements-armv7.txt
+#                  (v1.12.9 correction): PyYAML, its one transitive
+#                  dependency without an armv7l wheel, installs
+#                  pure-Python from its sdist when libyaml headers
+#                  are absent, so no compiler is needed there —
+#                  see requirements-armv7.txt for the full note.
+paho-mqtt==2.1.0
+Pillow==11.1.0
+numpy==2.2.4
+onnxruntime==1.31.0
+kaggle==2.2.5
