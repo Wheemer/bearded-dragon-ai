@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.13.1 — Capture primary photos in Teach
+
+Capture a primary-camera snapshot for Teach before a model is installed.
+Review captures from either camera as a boxed sighting or an empty frame.
+
 ## 1.13.0 — Standalone Windows Learn for two cameras
 
 - Pair a standalone Windows trainer from Settings. Choose the training device,

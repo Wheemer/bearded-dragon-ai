@@ -13,7 +13,8 @@ archives, and trained household checkpoints in local configuration and storage.
 
 ## Windows trainer
 
-1. Run `Start Trainer.cmd` and choose CPU or NVIDIA CUDA.
+1. Install 64-bit Python 3.12 with the Windows Python launcher. Run
+   `Start Trainer.cmd` and choose CPU or NVIDIA CUDA.
 2. For Learn from Home Assistant, leave the optional dataset folder blank.
    Choose the camera input sizes and model output folder, then keep the
    runner open. To change either setting later, choose **Edit trainer
@@ -21,12 +22,15 @@ archives, and trained household checkpoints in local configuration and storage.
 3. In the add-on's Settings, enter the trainer address and pairing token shown
    by the launcher. You can give the trainer a display name there.
 4. To use a second view, enter its Home Assistant camera entity under
-   **Settings → Camera & scanning**. In Teach, click **Capture secondary
-   snapshot for Teach** and review the result in the snapshot gallery. Mark both
-   boxed sightings and confirmed empty frames on each camera you want to train.
+   **Settings → Camera & scanning**. In Teach, use **Capture primary snapshot
+   for Teach** or **Capture secondary snapshot for Teach**. Open the snapshot's
+   **Teach** button in the gallery. Draw a box if your pet is visible or select
+   **No** if the frame is empty. Both cameras can collect lessons before any
+   model is installed.
 5. Click **Learn on Windows**. It sends original images and labels separately
-   for each camera with eligible lessons. Provide examples from distinct review
-   days so each camera can reserve training, validation, and test groups.
+   for each camera with eligible lessons. For each camera, collect boxed and
+   empty examples across at least three distinct review days. Each training,
+   validation, and test group needs both types of examples.
 6. Check the trainer status for recent output. In Teach, select **Install
    primary model** or **Install secondary model** after reviewing the result.
    The add-on checks the model checksum and runs a sample inference before

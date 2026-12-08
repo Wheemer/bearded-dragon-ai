@@ -1155,8 +1155,9 @@ _PAGE_HTML = r"""
   <h2 id="windows-trainer-heading">Windows training</h2>
       <section id="standalone-trainer-controls" class="panelbox" aria-labelledby="windows-trainer-heading">
         <p id="standalone-trainer-hint">Pair a training PC in Settings.</p>
+        <button type="button" id="standalone-trainer-capture-primary">Capture primary snapshot for Teach</button>
         <button type="button" id="standalone-trainer-capture-secondary" hidden>Capture secondary snapshot for Teach</button>
-        <p id="secondary-capture-message" role="status"></p>
+        <p id="teach-capture-message" role="status"></p>
         <div id="standalone-trainer-job" hidden>
         <button type="button" id="standalone-trainer-start">Learn on Windows</button>
         <button type="button" id="standalone-trainer-cancel" hidden>Cancel training</button>
@@ -1360,7 +1361,12 @@ function ageText(iso){
   return sec < 5 ? "just now" : sec < 60 ? sec + "s ago" : Math.round(sec / 60) + "m ago";
 }
 function snapCaption(name){
-  if (String(name).includes("_secondary_")) return "Secondary camera · " + fmtTime(String(name).replace(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2}).*$/, "$1-$2-$3T$4:$5:$6"));
+  const camera = String(name).match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_(primary|secondary)_/);
+  if (camera){
+    const [,y,m,d,h,min,sec,slot] = camera;
+    return (slot === "primary" ? "Primary" : "Secondary") + " camera · " +
+      fmtTime(y+"-"+m+"-"+d+"T"+h+":"+min+":"+sec);
+  }
   const m = name.match(/^(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})_(.+)\.jpg$/i);
   if (!m) return name;
   const when = new Date(+m[1], +m[2]-1, +m[3], +m[4], +m[5], +m[6]);
@@ -3983,7 +3989,7 @@ function renderAsk(s){
       imgHtml = '<img class="askimg" src="snapshots/' +
         encodeURIComponent(target.filename) +
         '" alt="A snapshot">';
-      meta.push(!target.filename.includes("_secondary_") && s.snapshots && s.snapshots[0] === target.filename
+      meta.push(!target.filename.includes("_secondary_") && !target.filename.includes("_primary_") && s.snapshots && s.snapshots[0] === target.filename
         ? "The latest snapshot"
         : "A snapshot — " + snapCaption(target.filename));
     } else {
@@ -6925,17 +6931,26 @@ for (const camera of ["primary", "secondary"]) {
     }
   });
 }
-const secondaryCapture = $("standalone-trainer-capture-secondary");
-if (secondaryCapture) secondaryCapture.addEventListener("click", async () => {
-  secondaryCapture.disabled = true;
-  try {
-    const result = await learnPost("api/standalone-trainer/capture-secondary",
-      new URLSearchParams(), $("secondary-capture-message"));
-    if (result.ok) tick();
-  } finally {
-    secondaryCapture.disabled = false;
-  }
-});
+for (const camera of ["primary", "secondary"]) {
+  const capture = $("standalone-trainer-capture-" + camera);
+  if (capture) capture.addEventListener("click", async () => {
+    capture.disabled = true;
+    try {
+      const result = await learnPost("api/standalone-trainer/capture-" + camera,
+        new URLSearchParams(), $("teach-capture-message"));
+      if (result.ok) {
+        if (!drawState && (typeof objectDrawState === "undefined" || !objectDrawState)) {
+          focusedAsk = {kind: "snapshot", filename: result.filename};
+          if (typeof pinnedLiveReview !== "undefined") pinnedLiveReview = null;
+          askKey = "";
+        }
+        await tick();
+      }
+    } finally {
+      capture.disabled = false;
+    }
+  });
+}
 if (windowsLearn) {
   updateStandaloneTrainer();
   setInterval(updateStandaloneTrainer, 3000);
@@ -12300,16 +12315,19 @@ def _make_handler(state: PanelState):
                     self._send_json(400, {"ok": False, "message": str(exc)})
                     return
                 self._send_json(200, {"ok": True, "message": "Windows trainer settings saved."})
-            elif path == "/api/standalone-trainer/capture-secondary":
+            elif path in ("/api/standalone-trainer/capture-primary",
+                          "/api/standalone-trainer/capture-secondary"):
                 form = self._read_form()
                 if form is None or not self._token_ok(form):
                     return
-                capture = getattr(state, "capture_secondary", None)
+                camera = path.rsplit("-", 1)[-1]
+                capture = getattr(state, "capture_" + camera, None)
                 try:
                     if capture is None:
-                        raise ValueError("Secondary camera is unavailable.")
-                    capture()
-                    result = {"ok": True, "message": "Secondary snapshot added to Teach."}
+                        raise ValueError(f"{camera.title()} camera is unavailable.")
+                    filename = os.path.basename(capture())
+                    result = {"ok": True, "filename": filename,
+                              "message": f"{camera.title()} snapshot added to Teach."}
                 except (OSError, ValueError) as exc:
                     result = {"ok": False, "message": str(exc)}
                 self._send_json(200 if result["ok"] else 400, result)
