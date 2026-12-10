@@ -216,7 +216,7 @@ What changed in each version is in `bearded_dragon_ai/CHANGELOG.md`.
 The same detector also runs on its own:
 
 ```
-pip install onnxruntime==1.31.0 numpy==2.2.4 Pillow==11.1.0
+pip install onnxruntime==1.32.0 numpy==2.5.5 Pillow==13.0.0
 python3 camera_recognizer.py --source photo.jpg
 python3 camera_recognizer.py --source /path/to/snapshots/ --output-dir out/
 python3 camera_recognizer.py --source video.mp4 --save-all
