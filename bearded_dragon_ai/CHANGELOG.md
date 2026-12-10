@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.13.2 — Dependency updates
+
+Update MQTT, image decoding, and inference dependencies. Preserve the legacy CPU NumPy and ONNX Runtime pins. The Windows trainer continues exporting models at ONNX opset 12.
+
 ## 1.13.1 — Capture primary photos in Teach
 
 Capture a primary-camera snapshot for Teach before a model is installed.
